@@ -1,0 +1,727 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import Hero from '../components/Hero.astro';
+import Card from '../components/Card.astro';
+import Filters from '../components/Filters.astro';
+import Footer from '../components/Footer.astro';
+
+// Load data
+import data from '../../koreanserials.json';
+
+// Helper function to parse rating (handles comma as decimal separator)
+const parseRating = (rating: string): number => {
+  return parseFloat(rating.replace(',', '.'));
+};
+
+// Optimize: sort once and reuse
+const sortedSerials = [...data.serials].sort((a, b) => parseRating(b.kp_rating) - parseRating(a.kp_rating));
+const sortedMovies = [...data.movies].sort((a, b) => parseRating(b.kp_rating) - parseRating(a.kp_rating));
+
+const popularSerials = sortedSerials.slice(0, 4);
+const topMovies = sortedMovies.slice(0, 4);
+const allItems = [...data.serials, ...data.movies];
+---
+
+<Layout 
+  title="Корейские сериалы и фильмы онлайн - K-Drama & K-Movies каталог"
+  description="Каталог лучших корейских сериалов (K-Drama) и фильмов (K-Movies) с рейтингами КиноПоиска и IMDb. Смотрите популярные дорамы онлайн бесплатно."
+  canonical="https://koreanserials.ru/"
+>
+  <Header />
+  <Hero />
+  
+  <!-- Popular Serials Section -->
+  <section class="content-section" id="serials" aria-label="Популярные корейские сериалы">
+    <div class="container">
+      <h2 class="section-title">Популярные K-Drama</h2>
+      <div class="grid">
+        {popularSerials.map((serial) => (
+          <div data-filterable 
+               data-title={serial.name}
+               data-original-title={serial.ename}
+               data-type={serial.type}
+               data-rating={serial.kp_rating}>
+            <Card item={serial} />
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+  
+  <!-- Top Movies Section -->
+  <section class="content-section" id="movies" aria-label="Лучшие корейские фильмы">
+    <div class="container">
+      <h2 class="section-title">Лучшие K-Movies</h2>
+      <div class="grid">
+        {topMovies.map((movie) => (
+          <div data-filterable 
+               data-title={movie.ru_title}
+               data-original-title={movie.origin_title}
+               data-type={movie.type}
+               data-rating={movie.kp_rating}>
+            <Card item={movie} />
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+  
+  <!-- Full Catalog Section -->
+  <section class="content-section" id="catalog" aria-label="Полный каталог корейских сериалов и фильмов">
+    <div class="container">
+      <h2 class="section-title">Полный каталог</h2>
+      
+      <Filters />
+      
+      <div class="grid" id="catalog-grid">
+        {allItems.map((item) => (
+          <div data-filterable 
+               class="pagination-hidden"
+               data-title={item.name || item.ru_title}
+               data-original-title={item.ename || item.origin_title}
+               data-type={item.type}
+               data-rating={item.kp_rating}>
+            <Card item={item} />
+          </div>
+        ))}
+      </div>
+      
+      <div id="pagination-container"></div>
+    </div>
+  </section>
+  
+  <Footer />
+</Layout>
+
+<script type="application/ld+json" set:html={JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  "name": "Корейские сериалы и фильмы онлайн",
+  "description": "Каталог лучших корейских сериалов и фильмов",
+  "url": "https://koreanserials.ru/",
+  "mainEntity": {
+    "@type": "ItemList",
+    "numberOfItems": allItems.length,
+    "itemListElement": [
+      ...popularSerials.slice(0, 5).map((serial, index) => ({
+        "@type": "ListItem",
+        "position": index + 1,
+        "item": {
+          "@type": "TVSeries",
+          "name": serial.name,
+          "alternateName": serial.ename,
+          "url": `https://koreanserials.ru${serial.url}`,
+          "image": serial.poster,
+          "aggregateRating": {
+            "@type": "AggregateRating",
+            "ratingValue": serial.kp_rating.replace(',', '.'),
+            "bestRating": "10",
+            "worstRating": "1"
+          }
+        }
+      })),
+      ...topMovies.slice(0, 5).map((movie, index) => ({
+        "@type": "ListItem",
+        "position": popularSerials.length + index + 1,
+        "item": {
+          "@type": "Movie",
+          "name": movie.ru_title,
+          "alternateName": movie.origin_title,
+          "url": `https://koreanserials.ru${movie.url}`,
+          "image": movie.poster,
+          "aggregateRating": {
+            "@type": "AggregateRating",
+            "ratingValue": movie.kp_rating.replace(',', '.'),
+            "bestRating": "10",
+            "worstRating": "1"
+          }
+        }
+      }))
+    ]
+  }
+})} />
+
+<style>
+  .content-section {
+    padding: 60px 0;
+  }
+  
+  .content-section:nth-child(even) {
+    background: #fafbfc;
+  }
+  
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 20px;
+  }
+  
+  .section-title {
+    font-size: 32px;
+    font-weight: 700;
+    text-align: center;
+    margin-bottom: 48px;
+    background: linear-gradient(135deg, #374151, #6b7280);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 24px;
+    margin-bottom: 40px;
+  }
+  
+  @media (max-width: 768px) {
+    .content-section {
+      padding: 40px 0;
+    }
+    
+    .section-title {
+      font-size: 28px;
+      margin-bottom: 32px;
+    }
+    
+    .grid {
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 16px;
+    }
+  }
+  
+  @media (max-width: 480px) {
+    .grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  
+  /* Hide filtered out items */
+  [data-filterable].filtered-out {
+    display: none !important;
+  }
+  
+  /* Hide pagination hidden items - initial state */
+  #catalog-grid [data-filterable].pagination-hidden {
+    display: none !important;
+  }
+  
+  /* Ensure items are visible when not hidden */
+  #catalog-grid [data-filterable]:not(.pagination-hidden):not(.filtered-out) {
+    display: block !important;
+  }
+</style>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    console.log('[Pagination] Initializing pagination...');
+    
+    const itemsPerPage = 12;
+    let currentPage = 1;
+    let isUpdatingPagination = false; // Flag to prevent recursive updates
+    const catalogGrid = document.getElementById('catalog-grid');
+    const paginationContainer = document.getElementById('pagination-container');
+    const catalogItems = catalogGrid?.querySelectorAll('[data-filterable]') || [];
+    
+    // Log initial state
+    console.log('[Pagination] Initial state:', {
+      catalogGrid: !!catalogGrid,
+      paginationContainer: !!paginationContainer,
+      totalItems: catalogItems.length,
+      itemsPerPage: itemsPerPage
+    });
+    
+    if (!catalogGrid) {
+      console.error('[Pagination] ERROR: catalog-grid element not found!');
+      return;
+    }
+    
+    if (!paginationContainer) {
+      console.error('[Pagination] ERROR: pagination-container element not found!');
+      return;
+    }
+    
+    function updatePagination() {
+      try {
+        // Prevent recursive updates
+        if (isUpdatingPagination) {
+          console.log('[Pagination] updatePagination already running, skipping...');
+          return;
+        }
+        
+        isUpdatingPagination = true;
+        console.log('[Pagination] updatePagination called, currentPage:', currentPage);
+        
+        if (!catalogGrid || !paginationContainer) {
+          console.error('[Pagination] ERROR: Missing required elements', {
+            catalogGrid: !!catalogGrid,
+            paginationContainer: !!paginationContainer
+          });
+          isUpdatingPagination = false;
+          return;
+        }
+      
+      // Get visible items after filtering (not filtered-out)
+      const visibleItems = Array.from(catalogItems).filter(item => {
+        return !item.classList.contains('filtered-out');
+      });
+      
+      const totalItems = visibleItems.length;
+      const totalPages = Math.ceil(totalItems / itemsPerPage);
+      
+      console.log('[Pagination] Pagination state:', {
+        totalItems: totalItems,
+        visibleItems: visibleItems.length,
+        totalPages: totalPages,
+        currentPage: currentPage,
+        itemsPerPage: itemsPerPage
+      });
+      
+      // Validate current page
+      if (currentPage > totalPages && totalPages > 0) {
+        console.warn('[Pagination] WARNING: currentPage exceeds totalPages, resetting to 1', {
+          currentPage: currentPage,
+          totalPages: totalPages
+        });
+        currentPage = 1;
+      }
+      
+      // Calculate which items to show
+      const startIndex = (currentPage - 1) * itemsPerPage;
+      const endIndex = startIndex + itemsPerPage;
+      const itemsToShow = visibleItems.slice(startIndex, endIndex);
+      
+      console.log('[Pagination] Showing items:', {
+        startIndex: startIndex,
+        endIndex: endIndex,
+        itemsToShow: itemsToShow.length,
+        totalVisible: visibleItems.length
+      });
+      
+      // Hide all catalog items first
+      catalogItems.forEach(item => {
+        item.classList.add('pagination-hidden');
+      });
+      
+      // Show only items for current page (itemsToShow already filtered)
+      let shownCount = 0;
+      itemsToShow.forEach(item => {
+        item.classList.remove('pagination-hidden');
+        shownCount++;
+      });
+      
+      console.log('[Pagination] Items visibility updated:', {
+        shown: shownCount,
+        totalHidden: catalogItems.length - shownCount
+      });
+      
+      // Update pagination UI
+      if (totalPages <= 1) {
+        console.log('[Pagination] Hiding pagination (totalPages <= 1)');
+        paginationContainer.innerHTML = '';
+        return;
+      }
+      
+      const prevPage = currentPage > 1 ? currentPage - 1 : null;
+      const nextPage = currentPage < totalPages ? currentPage + 1 : null;
+      
+      console.log('[Pagination] Pagination buttons:', {
+        prevPage: prevPage,
+        nextPage: nextPage,
+        currentPage: currentPage,
+        totalPages: totalPages
+      });
+      
+      let paginationHTML = '<div class="pagination"><div class="pagination-content">';
+      
+      if (prevPage) {
+        paginationHTML += `
+          <button class="pagination-button prev" data-page="${prevPage}">
+            <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+            </svg>
+            <span class="button-text">Назад</span>
+          </button>
+        `;
+      }
+      
+      paginationHTML += `
+        <div class="page-info">
+          <span class="current-page">${currentPage}</span>
+          <span class="separator">из</span>
+          <span class="total-pages">${totalPages}</span>
+        </div>
+      `;
+      
+      if (nextPage) {
+        paginationHTML += `
+          <button class="pagination-button next" data-page="${nextPage}">
+            <span class="button-text">Далее</span>
+            <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        `;
+      }
+      
+      paginationHTML += '</div></div>';
+      paginationContainer.innerHTML = paginationHTML;
+      
+      console.log('[Pagination] Pagination UI updated');
+      
+      // Reset flag after a short delay to allow DOM updates to complete
+      setTimeout(() => {
+        isUpdatingPagination = false;
+        console.log('[Pagination] updatePagination completed, flag reset');
+      }, 50);
+      
+      } catch (error) {
+        console.error('[Pagination] ERROR in updatePagination:', error);
+        console.error('[Pagination] Stack trace:', error.stack);
+        isUpdatingPagination = false;
+      }
+    }
+    
+    // Debounce function for performance
+    let updateTimeout = null;
+    function debouncedUpdate() {
+      console.log('[Pagination] debouncedUpdate called');
+      if (updateTimeout !== null) clearTimeout(updateTimeout);
+      updateTimeout = setTimeout(() => {
+        console.log('[Pagination] debouncedUpdate executing, resetting to page 1');
+        currentPage = 1;
+        updatePagination();
+      }, 150);
+    }
+    
+    // Watch for filter changes (class changes) - optimized
+    const observer = new MutationObserver(function(mutations) {
+      // Ignore mutations caused by pagination itself
+      if (isUpdatingPagination) {
+        return;
+      }
+      
+      // Only react to filtered-out class changes (from filters, not pagination)
+      const hasFilterChanges = mutations.some(mutation => {
+        if (mutation.type === 'attributes' && mutation.attributeName === 'class') {
+          const target = mutation.target;
+          if (target && target.hasAttribute && target.hasAttribute('data-filterable')) {
+            const oldValue = mutation.oldValue || '';
+            const newValue = target.className || '';
+            // Check if filtered-out class changed (not pagination-hidden)
+            const oldHasFiltered = oldValue.includes('filtered-out');
+            const newHasFiltered = newValue.includes('filtered-out');
+            return oldHasFiltered !== newHasFiltered;
+          }
+        }
+        return false;
+      });
+      
+      if (hasFilterChanges) {
+        console.log('[Pagination] MutationObserver detected filter changes, mutations:', mutations.length);
+        debouncedUpdate();
+      }
+    });
+    
+    if (catalogGrid) {
+      observer.observe(catalogGrid, {
+        attributes: true,
+        attributeFilter: ['class'],
+        attributeOldValue: true, // Need old value to detect filter changes
+        subtree: true,
+        childList: false
+      });
+      console.log('[Pagination] MutationObserver attached to catalogGrid');
+    } else {
+      console.error('[Pagination] ERROR: Cannot attach MutationObserver, catalogGrid is null');
+    }
+    
+    // Set up event delegation for pagination buttons (once, outside updatePagination)
+    // Use document to catch events even after innerHTML updates
+    document.addEventListener('click', function(e) {
+      // Check if click is inside pagination container
+      const paginationWrapper = e.target.closest('.pagination');
+      if (!paginationWrapper || !paginationContainer.contains(paginationWrapper)) {
+        return;
+      }
+      
+      const button = e.target.closest('.pagination-button');
+      if (!button) return;
+      
+      e.preventDefault();
+      e.stopPropagation();
+      
+      const pageStr = button.getAttribute('data-page');
+      const page = pageStr ? parseInt(pageStr, 10) : null;
+      
+      console.log('[Pagination] Button clicked:', {
+        page: page,
+        pageStr: pageStr,
+        currentPage: currentPage,
+        buttonClass: button.className,
+        buttonHTML: button.outerHTML.substring(0, 100)
+      });
+      
+      if (page && !isNaN(page) && page > 0) {
+        // Get current total pages from visible items
+        const visibleItems = Array.from(catalogItems).filter(item => {
+          return !item.classList.contains('filtered-out');
+        });
+        const totalPages = Math.ceil(visibleItems.length / itemsPerPage);
+        
+        console.log('[Pagination] Validation:', {
+          page: page,
+          currentPage: currentPage,
+          totalPages: totalPages,
+          pageNotCurrent: page !== currentPage,
+          pageInRange: page <= totalPages
+        });
+        
+        if (page !== currentPage && page > 0 && page <= totalPages) {
+          console.log('[Pagination] ✓ Valid click - Changing page from', currentPage, 'to', page);
+          currentPage = page;
+          updatePagination();
+          
+          // Scroll to catalog section
+          setTimeout(() => {
+            const catalogSection = document.getElementById('catalog');
+            if (catalogSection) {
+              window.scrollTo({
+                top: catalogSection.offsetTop - 100,
+                behavior: 'smooth'
+              });
+            }
+          }, 100);
+        } else {
+          console.warn('[Pagination] ✗ Invalid page clicked:', {
+            page: page,
+            currentPage: currentPage,
+            totalPages: totalPages,
+            reason: page === currentPage ? 'same page' : page > totalPages ? 'exceeds total' : 'invalid'
+          });
+        }
+      } else {
+        console.warn('[Pagination] ✗ Invalid page number:', {
+          page: page,
+          pageStr: pageStr,
+          isValid: page && !isNaN(page) && page > 0
+        });
+      }
+    });
+    
+    console.log('[Pagination] Event delegation attached to pagination container');
+    
+    // Initial pagination - show first page immediately
+    console.log('[Pagination] Running initial pagination...');
+    updatePagination();
+    console.log('[Pagination] Initial pagination completed');
+    
+    // Also update when filters change (listen to filter events)
+    const filterInputs = document.querySelectorAll('#search-input, #type-filter, #rating-filter');
+    console.log('[Pagination] Found filter inputs:', filterInputs.length);
+    
+    filterInputs.forEach((input, index) => {
+      input.addEventListener('input', function() {
+        console.log('[Pagination] Filter input event:', {
+          inputIndex: index,
+          inputId: input.id,
+          value: input.value
+        });
+        debouncedUpdate();
+      });
+      input.addEventListener('change', function() {
+        console.log('[Pagination] Filter change event:', {
+          inputIndex: index,
+          inputId: input.id,
+          value: input.value
+        });
+        debouncedUpdate();
+      });
+    });
+    
+    console.log('[Pagination] Initialization complete');
+  });
+</script>
+
+<style is:global>
+  /* Pagination styles - global to apply to dynamically created elements */
+  #pagination-container .pagination {
+    margin: 60px 0 40px;
+    display: flex;
+    justify-content: center;
+  }
+  
+  #pagination-container .pagination-content {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 20px 36px;
+    background: white;
+    border-radius: 20px;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    border: 1px solid #e5e7eb;
+  }
+  
+  #pagination-container .pagination-button {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 10px;
+    min-width: 120px;
+    padding: 14px 24px;
+    background: linear-gradient(135deg, #f9a8d4 0%, #a5b4fc 100%) !important;
+    color: white !important;
+    text-decoration: none;
+    border: none;
+    border-radius: 14px;
+    font-weight: 600;
+    font-size: 15px;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    cursor: pointer;
+    box-shadow: 0 4px 12px -2px rgba(249, 168, 212, 0.3);
+    position: relative;
+    overflow: hidden;
+  }
+  
+  #pagination-container .pagination-button::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0) 100%);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+  
+  #pagination-container .pagination-button:hover {
+    transform: translateY(-3px) scale(1.02);
+    box-shadow: 0 12px 24px -4px rgba(249, 168, 212, 0.5), 0 8px 16px -4px rgba(165, 180, 252, 0.3);
+  }
+  
+  #pagination-container .pagination-button:hover::before {
+    opacity: 1;
+  }
+  
+  #pagination-container .pagination-button:active {
+    transform: translateY(-1px) scale(1);
+    box-shadow: 0 4px 12px -2px rgba(249, 168, 212, 0.4);
+  }
+  
+  #pagination-container .pagination-button svg {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+  }
+  
+  #pagination-container .pagination-button.prev {
+    background: linear-gradient(135deg, #6b7280 0%, #9ca3af 100%) !important;
+    box-shadow: 0 4px 12px -2px rgba(107, 114, 128, 0.3);
+  }
+  
+  #pagination-container .pagination-button.prev:hover {
+    box-shadow: 0 12px 24px -4px rgba(107, 114, 128, 0.5);
+  }
+  
+  #pagination-container .pagination-button.next {
+    background: linear-gradient(135deg, #f9a8d4 0%, #a5b4fc 100%) !important;
+  }
+  
+  #pagination-container .page-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: 500;
+    color: #374151;
+    padding: 0 8px;
+  }
+  
+  #pagination-container .current-page {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    height: 44px;
+    padding: 0 12px;
+    background: linear-gradient(135deg, #f9a8d4, #a5b4fc);
+    color: white;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 16px;
+    box-shadow: 0 4px 12px -2px rgba(249, 168, 212, 0.4);
+  }
+  
+  #pagination-container .separator {
+    color: #9ca3af;
+    font-size: 15px;
+    font-weight: 500;
+  }
+  
+  #pagination-container .total-pages {
+    color: #6b7280;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  
+  @media (max-width: 768px) {
+    #pagination-container .pagination-content {
+      gap: 16px;
+      padding: 16px 24px;
+    }
+    
+    #pagination-container .pagination-button {
+      min-width: auto;
+      padding: 12px 20px;
+      font-size: 14px;
+    }
+    
+    #pagination-container .page-info {
+      gap: 10px;
+    }
+    
+    #pagination-container .current-page {
+      min-width: 40px;
+      height: 40px;
+      font-size: 15px;
+    }
+  }
+  
+  @media (max-width: 640px) {
+    #pagination-container .pagination-content {
+      gap: 12px;
+      padding: 12px 16px;
+    }
+    
+    #pagination-container .pagination-button {
+      min-width: 48px;
+      width: 48px;
+      height: 48px;
+      padding: 0;
+      gap: 0;
+    }
+    
+    #pagination-container .button-text {
+      display: none;
+    }
+    
+    #pagination-container .page-info {
+      gap: 8px;
+    }
+    
+    #pagination-container .current-page {
+      min-width: 36px;
+      height: 36px;
+      font-size: 14px;
+    }
+    
+    #pagination-container .separator {
+      font-size: 13px;
+    }
+    
+    #pagination-container .total-pages {
+      font-size: 14px;
+    }
+  }
+</style>
+</Layout>

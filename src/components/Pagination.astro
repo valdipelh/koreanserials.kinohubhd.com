@@ -1,0 +1,161 @@
+---
+export interface Props {
+  currentPage: number;
+  totalPages: number;
+  baseUrl: string;
+}
+
+const { currentPage, totalPages, baseUrl } = Astro.props;
+
+const prevPage = currentPage > 1 ? currentPage - 1 : null;
+const nextPage = currentPage < totalPages ? currentPage + 1 : null;
+---
+
+{totalPages > 1 && (
+  <div class="pagination" data-pagination-section>
+    <div class="pagination-content">
+      {prevPage && (
+        <a 
+          href={`${baseUrl}${prevPage === 1 ? '' : `?page=${prevPage}`}`}
+          class="pagination-button prev"
+          data-pagination-item
+        >
+          <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+          </svg>
+          <span class="button-text">Назад</span>
+        </a>
+      )}
+      
+      <div class="page-info">
+        <span class="current-page">{currentPage}</span>
+        <span class="separator">из</span>
+        <span class="total-pages">{totalPages}</span>
+      </div>
+      
+      {nextPage && (
+        <a 
+          href={`${baseUrl}?page=${nextPage}`}
+          class="pagination-button next"
+          data-pagination-item
+        >
+          <span class="button-text">Далее</span>
+          <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+          </svg>
+        </a>
+      )}
+    </div>
+  </div>
+)}
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    // Smooth scroll to top on pagination click
+    const paginationLinks = document.querySelectorAll('[data-pagination-item]');
+    
+    paginationLinks.forEach(link => {
+      link.addEventListener('click', function() {
+        setTimeout(() => {
+          window.scrollTo({
+            top: 0,
+            behavior: 'smooth'
+          });
+        }, 100);
+      });
+    });
+  });
+</script>
+<style>
+  .pagination {
+    margin: 60px 0 40px;
+    display: flex;
+    justify-content: center;
+  }
+  
+  .pagination-content {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    padding: 16px 32px;
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    border: 1px solid #f3f4f6;
+  }
+  
+  .pagination-button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 20px;
+    background: linear-gradient(135deg, #f9a8d4, #a5b4fc);
+    color: white;
+    text-decoration: none;
+    border-radius: 12px;
+    font-weight: 600;
+    font-size: 14px;
+    transition: all 0.25s ease;
+  }
+  
+  .pagination-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 16px -4px rgba(249, 168, 212, 0.4);
+  }
+  
+  .pagination-button:active {
+    transform: translateY(0);
+  }
+  
+  .page-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 500;
+    color: #374151;
+  }
+  
+  .current-page {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    background: linear-gradient(135deg, #f9a8d4, #a5b4fc);
+    color: white;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 14px;
+  }
+  
+  .separator {
+    color: #9ca3af;
+    font-size: 14px;
+  }
+  
+  .total-pages {
+    color: #6b7280;
+    font-size: 14px;
+  }
+  
+  @media (max-width: 640px) {
+    .pagination-content {
+      gap: 16px;
+      padding: 12px 20px;
+    }
+    
+    .pagination-button {
+      padding: 10px 16px;
+    }
+    
+    .button-text {
+      display: none;
+    }
+    
+    .pagination-button {
+      width: 44px;
+      height: 44px;
+      justify-content: center;
+    }
+  }
+</style>

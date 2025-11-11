@@ -1,0 +1,441 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+
+// Load data
+import data from '../../../koreanserials.json';
+
+export function getStaticPaths() {
+  return data.serials.map((serial) => ({
+    params: { slug: serial.url.split('/')[2] },
+    props: { item: serial }
+  }));
+}
+
+const { item } = Astro.props;
+const title = `${item.name} - Смотреть корейский сериал онлайн`;
+const description = `${item.about.slice(0, 160)}...`;
+const siteUrl = Astro.url.origin;
+const pageUrl = `${siteUrl}${item.url}`;
+const parseRating = (rating: string): number => {
+  return parseFloat(rating.replace(',', '.'));
+};
+---
+
+<Layout 
+  title={title} 
+  description={description}
+  image={item.poster}
+  type="video.tv_show"
+  canonical={pageUrl}
+>
+  <Header />
+  
+  <main class="show-page">
+    <!-- Background -->
+    <div class="backdrop" style={`background-image: url(${item.backdrop})`}></div>
+    <div class="backdrop-overlay"></div>
+    
+    <div class="container">
+      <div class="show-content">
+        <div class="poster-section">
+          <img 
+            src={item.poster} 
+            alt={`${item.name} (${item.ename}) - постер корейского сериала`}
+            class="poster"
+            width="300"
+            height="450"
+            loading="eager"
+            decoding="async"
+          />
+        </div>
+        
+        <div class="info-section">
+          <div class="titles">
+            <h1 class="title">{item.name}</h1>
+            <p class="original-title">{item.ename}</p>
+          </div>
+          
+          <div class="ratings">
+            <div class="rating kp">
+              <span class="rating-label">КиноПоиск</span>
+              <span class="rating-value">{item.kp_rating}</span>
+            </div>
+            <div class="rating imdb">
+              <span class="rating-label">IMDb</span>
+              <span class="rating-value">{item.imdb_rating}</span>
+            </div>
+          </div>
+          
+          <div class="description">
+            <p>{item.about}</p>
+          </div>
+          
+          <div class="actions">
+            <a href={`https://serieslab.ru${item.url}`} class="btn-primary" target="_blank" rel="noopener">
+              <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h1m4 0h1m-6 4h.01M19 10a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              Смотреть бесплатно
+            </a>
+            
+            <a href={`https://www.kinopoisk.ru/film/${item.kp_id}/`} class="btn-secondary" target="_blank" rel="noopener">
+              КиноПоиск
+            </a>
+            
+            <a href={`https://www.imdb.com/title/${item.imdb_id}/`} class="btn-secondary" target="_blank" rel="noopener">
+              IMDb
+            </a>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Watch Instructions -->
+      <div class="instructions">
+        <h2>Как смотреть K-Drama безопасно</h2>
+        <div class="steps">
+          <div class="step">
+            <div class="step-number">1</div>
+            <div class="step-content">
+              <h3>Зарегистрируйтесь на serieslab.ru</h3>
+              <p>Создайте бесплатный аккаунт на платформе</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-number">2</div>
+            <div class="step-content">
+              <h3>Подтвердите email</h3>
+              <p>Проверьте почту и активируйте аккаунт</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-number">3</div>
+            <div class="step-content">
+              <h3>Подключите Telegram-бота</h3>
+              <p>Для получения уведомлений о новых сериях</p>
+            </div>
+          </div>
+        </div>
+        
+        <div class="safety-notice">
+          <div class="safety-icon">✅</div>
+          <div class="safety-text">
+            <strong>Безопасный просмотр:</strong> Все контент предоставляется через проверенные источники с защитой от вредоносного ПО
+          </div>
+        </div>
+      </div>
+      
+      <div class="back-link">
+        <a href="/" class="btn-secondary">
+          <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+          </svg>
+          Вернуться к каталогу
+        </a>
+      </div>
+    </div>
+  </main>
+  
+  <Footer />
+</Layout>
+
+<script type="application/ld+json" set:html={JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "TVSeries",
+  "name": item.name,
+  "alternateName": item.ename,
+  "description": item.about,
+  "url": pageUrl,
+  "image": item.poster,
+  "aggregateRating": {
+    "@type": "AggregateRating",
+    "ratingValue": parseRating(item.kp_rating),
+    "bestRating": "10",
+    "worstRating": "1",
+    "ratingCount": "1000"
+  },
+  "sameAs": [
+    `https://www.kinopoisk.ru/film/${item.kp_id}/`,
+    `https://www.imdb.com/title/${item.imdb_id}/`
+  ],
+  "inLanguage": "ko",
+  "contentRating": "TV-14"
+})} />
+
+<script type="application/ld+json" set:html={JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Главная",
+      "item": `${siteUrl}/`
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Сериалы",
+      "item": `${siteUrl}/serials/`
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": item.name,
+      "item": pageUrl
+    }
+  ]
+})} />
+
+<style>
+  .show-page {
+    position: relative;
+    min-height: 100vh;
+    padding-top: 40px;
+  }
+  
+  .backdrop {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 60%;
+    background-size: cover;
+    background-position: center;
+    z-index: -2;
+  }
+  
+  .backdrop-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 60%;
+    background: linear-gradient(135deg, rgba(249, 168, 212, 0.4), rgba(147, 197, 253, 0.4));
+    z-index: -1;
+  }
+  
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 20px;
+    position: relative;
+    z-index: 10;
+  }
+  
+  .show-content {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: 48px;
+    margin-bottom: 60px;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(10px);
+    padding: 40px;
+    border-radius: 20px;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+  }
+  
+  .poster-section {
+    position: sticky;
+    top: 120px;
+    height: fit-content;
+  }
+  
+  .poster {
+    width: 100%;
+    border-radius: 16px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+  }
+  
+  .info-section {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+  }
+  
+  .titles {
+    margin-bottom: 8px;
+  }
+  
+  .title {
+    font-size: 36px;
+    font-weight: 700;
+    line-height: 1.2;
+    margin-bottom: 8px;
+    background: linear-gradient(135deg, #374151, #6b7280);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  
+  .original-title {
+    font-size: 20px;
+    color: #9ca3af;
+    font-style: italic;
+  }
+  
+  .ratings {
+    display: flex;
+    gap: 32px;
+  }
+  
+  .rating {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 16px 24px;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  }
+  
+  .rating.kp .rating-value {
+    color: #ff6b00;
+  }
+  
+  .rating.imdb .rating-value {
+    color: #f5c518;
+  }
+  
+  .rating-label {
+    font-size: 14px;
+    color: #9ca3af;
+    font-weight: 500;
+    margin-bottom: 4px;
+  }
+  
+  .rating-value {
+    font-size: 24px;
+    font-weight: 700;
+  }
+  
+  .description p {
+    font-size: 18px;
+    line-height: 1.7;
+    color: #4b5563;
+  }
+  
+  .actions {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  
+  .instructions {
+    background: white;
+    padding: 40px;
+    border-radius: 20px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+    margin-bottom: 40px;
+  }
+  
+  .instructions h2 {
+    font-size: 28px;
+    font-weight: 700;
+    text-align: center;
+    margin-bottom: 32px;
+    color: #374151;
+  }
+  
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 24px;
+    margin-bottom: 32px;
+  }
+  
+  .step {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 24px;
+    background: #f9fafb;
+    border-radius: 16px;
+    border: 2px solid #e5e7eb;
+  }
+  
+  .step-number {
+    width: 32px;
+    height: 32px;
+    background: linear-gradient(135deg, #f9a8d4, #a5b4fc);
+    color: white;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  
+  .step-content h3 {
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 4px;
+    color: #374151;
+  }
+  
+  .step-content p {
+    color: #6b7280;
+    line-height: 1.5;
+  }
+  
+  .safety-notice {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 20px;
+    background: #f0fdf4;
+    border: 2px solid #bbf7d0;
+    border-radius: 12px;
+  }
+  
+  .safety-icon {
+    font-size: 24px;
+    flex-shrink: 0;
+  }
+  
+  .safety-text {
+    color: #166534;
+    line-height: 1.5;
+  }
+  
+  .back-link {
+    text-align: center;
+    margin-bottom: 60px;
+  }
+  
+  @media (max-width: 768px) {
+    .show-content {
+      grid-template-columns: 1fr;
+      gap: 32px;
+      padding: 24px;
+    }
+    
+    .poster-section {
+      position: static;
+      max-width: 200px;
+      margin: 0 auto;
+    }
+    
+    .title {
+      font-size: 28px;
+    }
+    
+    .ratings {
+      justify-content: center;
+    }
+    
+    .actions {
+      justify-content: center;
+    }
+    
+    .instructions {
+      padding: 24px;
+    }
+    
+    .steps {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+</Layout>
